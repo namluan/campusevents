@@ -1,6 +1,6 @@
 # CampusEvents
 
-Réservation de places pour les événements d'un campus, en microservices sur Kubernetes.
+Réservation de places pour les événements d'un campus, en microservices sur Kubernetes avec Istio.
 
 ## events-service
 
@@ -13,15 +13,19 @@ API REST des événements (Node.js, Express), port 3001.
 | POST | `/api/events` |
 | GET | `/health` |
 
+Image : [namluuu/events-service](https://hub.docker.com/r/namluuu/events-service)
+
 ## Lancer
 
+Prérequis : minikube et Istio (`istioctl install --set profile=demo -y`).
+
 ```powershell
-minikube start
-kubectl apply -f k8s/namespace.yaml -f k8s/events-service.yaml
-minikube service events-service -n campusevents --url
+minikube start --cpus=2 --memory=5000
+kubectl apply -f k8s/
+kubectl -n istio-system port-forward deployment/istio-ingressgateway 31380:8080
 ```
 
-Image : [namluuu/events-service](https://hub.docker.com/r/namluuu/events-service)
+Puis <http://localhost:31380/api/events>.
 
 ## Tests
 

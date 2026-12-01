@@ -39,7 +39,6 @@ metadata:
   name: events-service
   namespace: campusevents
 spec:
-  type: NodePort
   selector:
     app: events-service
   ports:
