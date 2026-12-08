@@ -13,13 +13,14 @@ let grpcServer;
 let client;
 let server;
 let url;
+let published;
 
 const current = (get) => new Proxy({}, { get: (_, name) => get()[name] });
 
 before(async () => {
   grpcServer = createGrpcServer(current(() => eventsStore));
   client = createEventsClient(`localhost:${await listenGrpc(grpcServer, 0)}`);
-  server = createApp(current(() => store), current(() => events)).listen(0);
+  server = createApp(current(() => store), current(() => events), (type, data) => published.push({ type, data })).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   url = `http://localhost:${server.address().port}/api/bookings`;
 });
@@ -33,6 +34,7 @@ beforeEach(() => {
   eventsStore.add({ title: 'Test', location: 'Amphi', date: '2099-01-01T10:00:00.000Z', capacity: 2 });
   store = createStore();
   events = client;
+  published = [];
 });
 
 const book = (email, extra = {}) =>
@@ -54,11 +56,19 @@ test('réserve, liste avec l’événement, puis annule', async () => {
 
   assert.equal((await fetch(`${url}/${id}`, { method: 'DELETE' })).status, 204);
   assert.equal(seatsLeft(), 2);
+  assert.deepEqual(
+    published.map((p) => [p.type, p.data.eventTitle, p.data.seats]),
+    [
+      ['booking.created', 'Test', 2],
+      ['booking.cancelled', 'Test', 2],
+    ],
+  );
 });
 
 test('groupe trop grand : refusé et places rendues', async () => {
   assert.equal((await book('g@example.com', { seats: 3 })).status, 409);
   assert.equal(seatsLeft(), 2);
+  assert.equal(published.length, 0);
 });
 
 test('double réservation refusée sans prendre de place', async () => {

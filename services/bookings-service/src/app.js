@@ -16,13 +16,17 @@ function validate({ eventId, name, email, seats: count = 1 } = {}) {
   return { booking: { eventId, name: name.trim(), email: normalizeEmail(email), seats: count } };
 }
 
-export function createApp(store, events) {
+export function createApp(store, events, publish) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json());
 
   const unavailable = (res) => res.status(503).json({ error: 'Le service des événements est indisponible' });
   const giveBack = (eventId, count) => count > 0 && events.changeSeats(seats(eventId, count, 'RELEASE')).catch(() => {});
+  const notify = async (type, booking) => {
+    const event = await events.getEvent(booking.eventId).catch(() => null);
+    publish(type, { ...booking, eventTitle: event?.title ?? null });
+  };
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
@@ -54,7 +58,9 @@ export function createApp(store, events) {
       const message = booking.seats === 1 ? 'Cet événement est complet' : `Il ne reste pas ${booking.seats} places`;
       return res.status(409).json({ error: message });
     }
-    res.status(201).json(store.add(booking));
+    const created = store.add(booking);
+    await notify('booking.created', created);
+    res.status(201).json(created);
   });
 
   app.delete('/api/bookings/:id', async (req, res) => {
@@ -66,6 +72,7 @@ export function createApp(store, events) {
       store.restore(booking);
       return unavailable(res);
     }
+    await notify('booking.cancelled', booking);
     res.status(204).end();
   });
 
