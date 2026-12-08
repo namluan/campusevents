@@ -25,5 +25,17 @@ export function createStore(seed = true) {
     list: () => [...events.values()].sort((a, b) => a.date.localeCompare(b.date)),
     get: (id) => events.get(id) ?? null,
     add,
+    reserve(id) {
+      const event = events.get(id);
+      if (!event || event.seatsLeft === 0) return null;
+      event.seatsLeft -= 1;
+      return event;
+    },
+    release(id) {
+      const event = events.get(id);
+      if (!event) return null;
+      event.seatsLeft = Math.min(event.seatsLeft + 1, event.capacity);
+      return event;
+    },
   };
 }

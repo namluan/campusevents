@@ -1,0 +1,5 @@
+**/node_modules
+**/test
+.git
+rapport
+k8s

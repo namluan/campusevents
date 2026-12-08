@@ -33,3 +33,11 @@ spec:
             host: events-service
             port:
               number: 3001
+    - match:
+        - uri:
+            prefix: /api/bookings
+      route:
+        - destination:
+            host: bookings-service
+            port:
+              number: 3002

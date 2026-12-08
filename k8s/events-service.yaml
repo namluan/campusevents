@@ -18,10 +18,12 @@ spec:
         runAsUser: 1000
       containers:
         - name: events-service
-          image: namluuu/events-service:2.0
+          image: namluuu/events-service:2.1
           ports:
             - name: http
               containerPort: 3001
+            - name: grpc
+              containerPort: 50051
           livenessProbe:
             httpGet: { path: /health, port: http }
           readinessProbe:
@@ -45,3 +47,6 @@ spec:
     - name: http
       port: 3001
       targetPort: http
+    - name: grpc
+      port: 50051
+      targetPort: grpc

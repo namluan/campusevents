@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package campusevents;
+
+service Events {
+  rpc GetEvent (EventId) returns (Event);
+  rpc ChangeSeats (stream SeatOperation) returns (stream SeatResult);
+}
+
+message EventId {
+  int32 id = 1;
+}
+
+message Event {
+  int32 id = 1;
+  string title = 2;
+  string location = 3;
+  string date = 4;
+  int32 capacity = 5;
+  int32 seats_left = 6;
+}
+
+message SeatOperation {
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    RESERVE = 1;
+    RELEASE = 2;
+  }
+  int32 event_id = 1;
+  Action action = 2;
+}
+
+message SeatResult {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    DONE = 1;
+    FULL = 2;
+    NOT_FOUND = 3;
+  }
+  int32 event_id = 1;
+  Status status = 2;
+  int32 seats_left = 3;
+}
